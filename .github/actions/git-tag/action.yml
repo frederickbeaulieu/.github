@@ -1,0 +1,36 @@
+name: Create Git Tag
+description: Create an annotated git tag
+inputs:
+  tag:
+    description: "Tag name to create"
+    required: true
+  message:
+    description: "Tag message"
+    required: true
+  force:
+    description: "Force update if tag exists"
+    required: true
+  token:
+    description: "GitHub token with contents:write permission"
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Create tag
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        cd "$GITHUB_WORKSPACE" || exit 1
+
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+
+        FORCE_FLAG=""
+        if [ "${{ inputs.force }}" = "true" ]; then
+          FORCE_FLAG="-f"
+        fi
+
+        git tag -a "${{ inputs.tag }}" -m "${{ inputs.message }}" $FORCE_FLAG
+        git push origin "${{ inputs.tag }}" $FORCE_FLAG
